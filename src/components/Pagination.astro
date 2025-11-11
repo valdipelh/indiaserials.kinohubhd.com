@@ -1,0 +1,159 @@
+---
+export interface Props {
+	currentPage: number;
+	totalPages: number;
+	baseUrl?: string;
+}
+
+const { currentPage, totalPages, baseUrl = '' } = Astro.props;
+---
+
+<nav class="pagination" id="pagination">
+	<button 
+		class="pagination-btn pagination-prev" 
+		onclick="changePage(-1)"
+		disabled={currentPage <= 1}
+		aria-label="Предыдущая страница"
+	>
+		<svg width="16" height="16" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+			<path d="M15 18L9 12L15 6" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+		</svg>
+		<span class="pagination-text">Назад</span>
+	</button>
+	
+	<div class="pagination-info">
+		<span class="current-page">{currentPage}</span>
+		<span class="separator">из</span>
+		<span class="total-pages">{totalPages}</span>
+	</div>
+	
+	<button 
+		class="pagination-btn pagination-next" 
+		onclick="changePage(1)"
+		disabled={currentPage >= totalPages}
+		aria-label="Следующая страница"
+	>
+		<span class="pagination-text">Далее</span>
+		<svg width="16" height="16" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+			<path d="M9 18L15 12L9 6" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+		</svg>
+	</button>
+</nav>
+
+<script>
+	let currentPage = parseInt(document.querySelector('.current-page').textContent);
+	const totalPages = parseInt(document.querySelector('.total-pages').textContent);
+	
+	window.changePage = (direction) => {
+		const newPage = currentPage + direction;
+		if (newPage >= 1 && newPage <= totalPages) {
+			currentPage = newPage;
+			updatePagination();
+			updateContent();
+			window.scrollToTop();
+		}
+	};
+	
+	function updatePagination() {
+		document.querySelector('.current-page').textContent = currentPage;
+		document.querySelector('.pagination-prev').disabled = currentPage <= 1;
+		document.querySelector('.pagination-next').disabled = currentPage >= totalPages;
+	}
+	
+	function updateContent() {
+		// This will be connected to the content filtering logic
+		const event = new CustomEvent('pageChanged', { detail: { page: currentPage } });
+		document.dispatchEvent(event);
+	}
+</script>
+
+<style>
+	.pagination {
+		display: flex;
+		align-items: center;
+		justify-content: center;
+		gap: 24px;
+		margin: 40px 0;
+		padding: 20px;
+	}
+
+	.pagination-btn {
+		display: flex;
+		align-items: center;
+		gap: 8px;
+		padding: 12px 20px;
+		background: var(--bg-card);
+		border: 1px solid var(--border-color);
+		border-radius: 8px;
+		color: var(--text-secondary);
+		cursor: pointer;
+		transition: all 0.25s ease-in-out;
+		font-weight: 600;
+	}
+
+	.pagination-btn:not(:disabled):hover {
+		background: var(--accent-gold);
+		color: var(--bg-primary);
+		border-color: var(--accent-gold);
+		transform: translateY(-2px);
+		box-shadow: 0 4px 12px rgba(255, 215, 0, 0.3);
+	}
+
+	.pagination-btn:disabled {
+		opacity: 0.4;
+		cursor: not-allowed;
+	}
+
+	.pagination-btn svg {
+		transition: transform 0.25s ease-in-out;
+	}
+
+	.pagination-btn:not(:disabled):hover svg {
+		transform: scale(1.2);
+	}
+
+	.pagination-info {
+		display: flex;
+		align-items: center;
+		gap: 8px;
+		padding: 12px 20px;
+		background: var(--bg-card);
+		border: 1px solid var(--accent-gold);
+		border-radius: 8px;
+		font-weight: 600;
+		color: var(--accent-gold);
+	}
+
+	.current-page {
+		font-size: 18px;
+		font-weight: 700;
+	}
+
+	.separator {
+		color: var(--text-muted);
+		font-size: 14px;
+	}
+
+	.total-pages {
+		color: var(--text-secondary);
+	}
+
+	@media (max-width: 768px) {
+		.pagination {
+			gap: 16px;
+			padding: 16px;
+		}
+
+		.pagination-text {
+			display: none;
+		}
+
+		.pagination-btn {
+			padding: 12px;
+		}
+
+		.pagination-info {
+			padding: 12px 16px;
+		}
+	}
+</style>

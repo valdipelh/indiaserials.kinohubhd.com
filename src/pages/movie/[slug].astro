@@ -1,0 +1,394 @@
+---
+import Layout from '../../layouts/Layout.astro';
+import Header from '../../components/Header.astro';
+import ContentCard from '../../components/ContentCard.astro';
+import data from '../../../indiaserials.json';
+
+export async function getStaticPaths() {
+	return data.movies.map(movie => ({
+		params: { 
+			slug: movie.url.split('/').filter(Boolean).pop() 
+		},
+		props: { movie }
+	}));
+}
+
+const { movie } = Astro.props;
+const { ru_title, origin_title, poster, backdrop, kp_rating, imdb_rating, kp_id, imdb_id, overview, url } = movie;
+
+// Normalize rating (replace comma with dot)
+function normalizeRating(rating: string): number {
+	return parseFloat(rating.replace(',', '.'));
+}
+
+// Get 3 random recommended movies (excluding current one)
+const recommendedMovies = data.movies
+	.filter(m => m.url !== url)
+	.sort(() => 0.5 - Math.random())
+	.slice(0, 3);
+
+// Generate structured data
+const structuredData = {
+	"@context": "https://schema.org",
+	"@type": "Movie",
+	"name": ru_title,
+	"alternateName": origin_title,
+	"description": overview,
+	"image": poster,
+	"aggregateRating": {
+		"@type": "AggregateRating",
+		"ratingValue": normalizeRating(kp_rating),
+		"bestRating": "10",
+		"worstRating": "1"
+	}
+};
+---
+
+<Layout 
+	title={`${ru_title} (${origin_title}) - IndiaSerials.ru`}
+	description={overview}
+	ogImage={backdrop}
+>
+	<Header />
+	
+	<div class="movie-page">
+		<div class="backdrop" style={`background-image: url(${backdrop})`}></div>
+		
+		<main class="movie-content">
+			<div class="container">
+				<div class="movie-layout">
+					<div class="movie-poster">
+						<img src={poster} alt={ru_title} />
+					</div>
+					
+					<div class="movie-info">
+						<div class="movie-header">
+							<h1 class="movie-title">{ru_title}</h1>
+							<p class="movie-original">{origin_title}</p>
+							
+							<div class="movie-ratings">
+								<div class="rating kp-rating">
+									<span class="rating-label">КиноПоиск</span>
+									<span class="rating-value">{kp_rating}</span>
+								</div>
+								<div class="rating imdb-rating">
+									<span class="rating-label">IMDb</span>
+									<span class="rating-value">{imdb_rating}</span>
+								</div>
+							</div>
+						</div>
+						
+						<div class="movie-description">
+							<h2>О фильме</h2>
+							<p>{overview}</p>
+						</div>
+						
+						<div class="movie-actions">
+							<a href="https://serieslab.ru" target="_blank" rel="noopener" class="btn btn-primary">
+								Смотреть онлайн
+							</a>
+							<a href={`https://www.kinopoisk.ru/film/${kp_id}/`} target="_blank" rel="noopener" class="btn btn-secondary">
+								КиноПоиск
+							</a>
+							<a href={`https://www.imdb.com/title/${imdb_id}/`} target="_blank" rel="noopener" class="btn btn-secondary">
+								IMDb
+							</a>
+						</div>
+						
+						<div class="watch-instructions">
+							<h3>Как смотреть</h3>
+							<ol>
+								<li>Зарегистрируйтесь на <a href="https://serieslab.ru" target="_blank" rel="noopener">serieslab.ru</a></li>
+								<li>Подтвердите адрес электронной почты</li>
+								<li>Подключите Telegram-бота для уведомлений</li>
+								<li>Наслаждайтесь просмотром!</li>
+							</ol>
+						</div>
+						
+						<div class="back-link">
+							<a href="/#catalog" class="back-button">
+								<svg width="16" height="16" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+									<path d="M15 18L9 12L15 6" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+								</svg>
+								Вернуться к каталогу
+							</a>
+						</div>
+					</div>
+				</div>
+				
+				{recommendedMovies.length > 0 && (
+					<section class="recommendations">
+						<h2 class="recommendations-title">Рекомендовано к просмотру</h2>
+						<div class="grid grid-3">
+							{recommendedMovies.map((recMovie) => (
+								<ContentCard
+									title={recMovie.ru_title}
+									originalTitle={recMovie.origin_title}
+									poster={recMovie.poster}
+									kpRating={recMovie.kp_rating}
+									imdbRating={recMovie.imdb_rating}
+									url={recMovie.url}
+									type={recMovie.type}
+								/>
+							))}
+						</div>
+					</section>
+				)}
+			</div>
+		</main>
+	</div>
+	
+	<script type="application/ld+json" set:html={JSON.stringify(structuredData)}></script>
+</Layout>
+
+<style>
+	.movie-page {
+		min-height: 100vh;
+		position: relative;
+	}
+
+	.backdrop {
+		position: absolute;
+		top: 0;
+		left: 0;
+		width: 100%;
+		height: 100%;
+		background-size: cover;
+		background-position: center;
+		background-repeat: no-repeat;
+		opacity: 0.2;
+		z-index: -1;
+	}
+
+	.backdrop::after {
+		content: '';
+		position: absolute;
+		top: 0;
+		left: 0;
+		width: 100%;
+		height: 100%;
+		background: linear-gradient(
+			135deg,
+			rgba(13, 10, 20, 0.9) 0%,
+			rgba(28, 22, 37, 0.8) 100%
+		);
+	}
+
+	.movie-content {
+		padding: 120px 0 60px;
+		position: relative;
+		z-index: 1;
+	}
+
+	.movie-layout {
+		display: grid;
+		grid-template-columns: 300px 1fr;
+		gap: 60px;
+		align-items: start;
+		margin-bottom: 80px;
+	}
+
+	.movie-poster {
+		position: sticky;
+		top: 100px;
+	}
+
+	.movie-poster img {
+		width: 100%;
+		border-radius: 16px;
+		box-shadow: 0 8px 32px rgba(0, 0, 0, 0.4);
+		border: 2px solid var(--border-color);
+	}
+
+	.movie-info {
+		max-width: 800px;
+	}
+
+	.movie-header {
+		margin-bottom: 40px;
+	}
+
+	.movie-title {
+		font-size: clamp(28px, 4vw, 48px);
+		font-weight: 800;
+		margin-bottom: 8px;
+		background: linear-gradient(135deg, var(--accent-gold), var(--accent-orange));
+		-webkit-background-clip: text;
+		-webkit-text-fill-color: transparent;
+		background-clip: text;
+		line-height: 1.2;
+	}
+
+	.movie-original {
+		font-size: 20px;
+		color: var(--text-muted);
+		font-style: italic;
+		margin-bottom: 24px;
+	}
+
+	.movie-ratings {
+		display: flex;
+		gap: 16px;
+	}
+
+	.rating {
+		display: flex;
+		flex-direction: column;
+		align-items: center;
+		padding: 12px 20px;
+		border-radius: 8px;
+		font-weight: 600;
+		min-width: 80px;
+	}
+
+	.kp-rating {
+		background: var(--kp-color);
+		color: white;
+	}
+
+	.imdb-rating {
+		background: var(--imdb-color);
+		color: black;
+	}
+
+	.rating-label {
+		font-size: 12px;
+		text-transform: uppercase;
+		letter-spacing: 0.5px;
+		margin-bottom: 4px;
+	}
+
+	.rating-value {
+		font-size: 18px;
+		font-weight: 800;
+	}
+
+	.movie-description {
+		margin-bottom: 40px;
+	}
+
+	.movie-description h2 {
+		font-size: 24px;
+		margin-bottom: 16px;
+		color: var(--accent-gold);
+	}
+
+	.movie-description p {
+		font-size: 18px;
+		line-height: 1.7;
+		color: var(--text-secondary);
+	}
+
+	.movie-actions {
+		display: flex;
+		gap: 16px;
+		margin-bottom: 40px;
+		flex-wrap: wrap;
+	}
+
+	.btn-primary {
+		background: linear-gradient(135deg, var(--accent-purple), var(--accent-orange));
+		color: var(--accent-gold);
+		font-size: 16px;
+		padding: 16px 24px;
+		font-weight: 700;
+		text-transform: uppercase;
+		letter-spacing: 0.5px;
+	}
+
+	.btn-secondary {
+		background: transparent;
+		border: 1px solid var(--border-color);
+		color: var(--text-secondary);
+		padding: 16px 24px;
+		font-weight: 600;
+	}
+
+	.btn-secondary:hover {
+		border-color: var(--accent-gold);
+		color: var(--accent-gold);
+	}
+
+	.watch-instructions {
+		background: var(--bg-card);
+		border: 1px solid var(--border-color);
+		border-radius: 12px;
+		padding: 24px;
+		margin-bottom: 40px;
+	}
+
+	.watch-instructions h3 {
+		font-size: 20px;
+		margin-bottom: 16px;
+		color: var(--accent-gold);
+	}
+
+	.watch-instructions ol {
+		padding-left: 20px;
+		color: var(--text-secondary);
+	}
+
+	.watch-instructions li {
+		margin-bottom: 8px;
+		line-height: 1.6;
+	}
+
+	.watch-instructions a {
+		color: var(--accent-gold);
+		font-weight: 600;
+	}
+
+	.back-button {
+		display: inline-flex;
+		align-items: center;
+		gap: 8px;
+		color: var(--text-muted);
+		font-weight: 500;
+		transition: all 0.25s ease-in-out;
+	}
+
+	.back-button:hover {
+		color: var(--accent-gold);
+		transform: translateX(-4px);
+	}
+
+	.recommendations {
+		padding-top: 40px;
+		border-top: 1px solid var(--border-color);
+	}
+
+	.recommendations-title {
+		font-size: 28px;
+		font-weight: 700;
+		margin-bottom: 32px;
+		text-align: center;
+		color: var(--accent-gold);
+	}
+
+	@media (max-width: 768px) {
+		.movie-content {
+			padding: 100px 0 40px;
+		}
+
+		.movie-layout {
+			grid-template-columns: 1fr;
+			gap: 32px;
+			margin-bottom: 60px;
+		}
+
+		.movie-poster {
+			position: static;
+			max-width: 200px;
+			margin: 0 auto;
+		}
+
+		.movie-actions {
+			flex-direction: column;
+		}
+
+		.movie-actions .btn {
+			width: 100%;
+			text-align: center;
+		}
+	}
+</style>

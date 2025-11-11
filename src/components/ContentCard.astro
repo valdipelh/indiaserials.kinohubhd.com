@@ -1,0 +1,164 @@
+---
+export interface Props {
+	title: string;
+	originalTitle: string;
+	poster: string;
+	kpRating: string;
+	imdbRating: string;
+	url: string;
+	type: 'serial' | 'movie';
+}
+
+const { title, originalTitle, poster, kpRating, imdbRating, url, type } = Astro.props;
+---
+
+<article class="content-card">
+	<a href={url} class="card-link">
+		<div class="card-poster">
+			<img src={poster} alt={title} loading="lazy" />
+			<div class="card-overlay">
+				<div class="card-type">{type === 'serial' ? 'Сериал' : 'Фильм'}</div>
+			</div>
+		</div>
+		<div class="card-content">
+			<h3 class="card-title">{title}</h3>
+			<p class="card-original">{originalTitle}</p>
+			<div class="card-ratings">
+				<div class="rating kp-rating">
+					<span class="rating-label">КП</span>
+					<span class="rating-value">{kpRating}</span>
+				</div>
+				<div class="rating imdb-rating">
+					<span class="rating-label">IMDb</span>
+					<span class="rating-value">{imdbRating}</span>
+				</div>
+			</div>
+		</div>
+	</a>
+</article>
+
+<style>
+	.content-card {
+		background: var(--bg-card);
+		border-radius: 12px;
+		overflow: hidden;
+		border: 1px solid var(--border-color);
+		transition: all 0.25s ease-in-out;
+		position: relative;
+	}
+
+	.content-card:hover {
+		transform: translateY(-8px);
+		box-shadow: var(--shadow-glow);
+		border-color: var(--accent-gold);
+	}
+
+	.card-link {
+		display: block;
+		text-decoration: none;
+		color: inherit;
+	}
+
+	.card-poster {
+		position: relative;
+		aspect-ratio: 2/3;
+		overflow: hidden;
+	}
+
+	.card-poster img {
+		width: 100%;
+		height: 100%;
+		object-fit: cover;
+		transition: transform 0.25s ease-in-out;
+	}
+
+	.content-card:hover .card-poster img {
+		transform: scale(1.05);
+	}
+
+	.card-overlay {
+		position: absolute;
+		top: 12px;
+		right: 12px;
+	}
+
+	.card-type {
+		background: rgba(139, 0, 139, 0.9);
+		color: var(--accent-gold);
+		padding: 4px 8px;
+		border-radius: 4px;
+		font-size: 12px;
+		font-weight: 600;
+		text-transform: uppercase;
+		letter-spacing: 0.5px;
+	}
+
+	.card-content {
+		padding: 16px;
+	}
+
+	.card-title {
+		font-size: 16px;
+		font-weight: 600;
+		margin-bottom: 4px;
+		color: var(--text-primary);
+		line-height: 1.3;
+	}
+
+	.card-original {
+		font-size: 14px;
+		color: var(--text-muted);
+		margin-bottom: 12px;
+		font-style: italic;
+	}
+
+	.card-ratings {
+		display: flex;
+		gap: 8px;
+	}
+
+	.rating {
+		display: flex;
+		align-items: center;
+		gap: 4px;
+		padding: 4px 8px;
+		border-radius: 4px;
+		font-size: 12px;
+		font-weight: 600;
+	}
+
+	.kp-rating {
+		background: var(--kp-color);
+		color: white;
+	}
+
+	.imdb-rating {
+		background: var(--imdb-color);
+		color: black;
+	}
+
+	.rating-label {
+		text-transform: uppercase;
+		font-size: 10px;
+		letter-spacing: 0.5px;
+	}
+
+	.rating-value {
+		font-weight: 700;
+	}
+
+	@media (max-width: 768px) {
+		.card-content {
+			padding: 12px;
+		}
+
+		.card-title {
+			font-size: 14px;
+		}
+
+		.card-original {
+			font-size: 12px;
+			margin-bottom: 8px;
+		}
+	}
+</style>

@@ -1,0 +1,353 @@
+---
+import Layout from '../../layouts/Layout.astro';
+import Header from '../../components/Header.astro';
+import data from '../../../indiaserials.json';
+
+export async function getStaticPaths() {
+	return data.serials.map(serial => ({
+		params: { 
+			slug: serial.url.split('/').filter(Boolean).pop() 
+		},
+		props: { serial }
+	}));
+}
+
+const { serial } = Astro.props;
+const { name, ename, poster, backdrop, kp_rating, imdb_rating, kp_id, imdb_id, about, url } = serial;
+
+// Normalize rating (replace comma with dot)
+function normalizeRating(rating: string): number {
+	return parseFloat(rating.replace(',', '.'));
+}
+
+// Generate structured data
+const structuredData = {
+	"@context": "https://schema.org",
+	"@type": "TVSeries",
+	"name": name,
+	"alternateName": ename,
+	"description": about,
+	"image": poster,
+	"aggregateRating": {
+		"@type": "AggregateRating",
+		"ratingValue": normalizeRating(kp_rating),
+		"bestRating": "10",
+		"worstRating": "1"
+	}
+};
+---
+
+<Layout 
+	title={`${name} (${ename}) - IndiaSerials.ru`}
+	description={about}
+	ogImage={backdrop}
+>
+	<Header />
+	
+	<div class="show-page">
+		<div class="backdrop" style={`background-image: url(${backdrop})`}></div>
+		
+		<main class="show-content">
+			<div class="container">
+				<div class="show-layout">
+					<div class="show-poster">
+						<img src={poster} alt={name} />
+					</div>
+					
+					<div class="show-info">
+						<div class="show-header">
+							<h1 class="show-title">{name}</h1>
+							<p class="show-original">{ename}</p>
+							
+							<div class="show-ratings">
+								<div class="rating kp-rating">
+									<span class="rating-label">КиноПоиск</span>
+									<span class="rating-value">{kp_rating}</span>
+								</div>
+								<div class="rating imdb-rating">
+									<span class="rating-label">IMDb</span>
+									<span class="rating-value">{imdb_rating}</span>
+								</div>
+							</div>
+						</div>
+						
+						<div class="show-description">
+							<h2>О сериале</h2>
+							<p>{about}</p>
+						</div>
+						
+						<div class="show-actions">
+							<a href="https://serieslab.ru" target="_blank" rel="noopener" class="btn btn-primary">
+								Смотреть онлайн
+							</a>
+							<a href={`https://www.kinopoisk.ru/film/${kp_id}/`} target="_blank" rel="noopener" class="btn btn-secondary">
+								КиноПоиск
+							</a>
+							<a href={`https://www.imdb.com/title/${imdb_id}/`} target="_blank" rel="noopener" class="btn btn-secondary">
+								IMDb
+							</a>
+						</div>
+						
+						<div class="watch-instructions">
+							<h3>Как смотреть</h3>
+							<ol>
+								<li>Зарегистрируйтесь на <a href="https://serieslab.ru" target="_blank" rel="noopener">serieslab.ru</a></li>
+								<li>Подтвердите адрес электронной почты</li>
+								<li>Подключите Telegram-бота для уведомлений</li>
+								<li>Наслаждайтесь просмотром!</li>
+							</ol>
+						</div>
+						
+						<div class="back-link">
+							<a href="/#catalog" class="back-button">
+								<svg width="16" height="16" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+									<path d="M15 18L9 12L15 6" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+								</svg>
+								Вернуться к каталогу
+							</a>
+						</div>
+					</div>
+				</div>
+			</div>
+		</main>
+	</div>
+	
+	<script type="application/ld+json" set:html={JSON.stringify(structuredData)}></script>
+</Layout>
+
+<style>
+	.show-page {
+		min-height: 100vh;
+		position: relative;
+	}
+
+	.backdrop {
+		position: absolute;
+		top: 0;
+		left: 0;
+		width: 100%;
+		height: 100%;
+		background-size: cover;
+		background-position: center;
+		background-repeat: no-repeat;
+		opacity: 0.2;
+		z-index: -1;
+	}
+
+	.backdrop::after {
+		content: '';
+		position: absolute;
+		top: 0;
+		left: 0;
+		width: 100%;
+		height: 100%;
+		background: linear-gradient(
+			135deg,
+			rgba(13, 10, 20, 0.9) 0%,
+			rgba(28, 22, 37, 0.8) 100%
+		);
+	}
+
+	.show-content {
+		padding: 120px 0 60px;
+		position: relative;
+		z-index: 1;
+	}
+
+	.show-layout {
+		display: grid;
+		grid-template-columns: 300px 1fr;
+		gap: 60px;
+		align-items: start;
+	}
+
+	.show-poster {
+		position: sticky;
+		top: 100px;
+	}
+
+	.show-poster img {
+		width: 100%;
+		border-radius: 16px;
+		box-shadow: 0 8px 32px rgba(0, 0, 0, 0.4);
+		border: 2px solid var(--border-color);
+	}
+
+	.show-info {
+		max-width: 800px;
+	}
+
+	.show-header {
+		margin-bottom: 40px;
+	}
+
+	.show-title {
+		font-size: clamp(28px, 4vw, 48px);
+		font-weight: 800;
+		margin-bottom: 8px;
+		background: linear-gradient(135deg, var(--accent-gold), var(--accent-orange));
+		-webkit-background-clip: text;
+		-webkit-text-fill-color: transparent;
+		background-clip: text;
+		line-height: 1.2;
+	}
+
+	.show-original {
+		font-size: 20px;
+		color: var(--text-muted);
+		font-style: italic;
+		margin-bottom: 24px;
+	}
+
+	.show-ratings {
+		display: flex;
+		gap: 16px;
+	}
+
+	.rating {
+		display: flex;
+		flex-direction: column;
+		align-items: center;
+		padding: 12px 20px;
+		border-radius: 8px;
+		font-weight: 600;
+		min-width: 80px;
+	}
+
+	.kp-rating {
+		background: var(--kp-color);
+		color: white;
+	}
+
+	.imdb-rating {
+		background: var(--imdb-color);
+		color: black;
+	}
+
+	.rating-label {
+		font-size: 12px;
+		text-transform: uppercase;
+		letter-spacing: 0.5px;
+		margin-bottom: 4px;
+	}
+
+	.rating-value {
+		font-size: 18px;
+		font-weight: 800;
+	}
+
+	.show-description {
+		margin-bottom: 40px;
+	}
+
+	.show-description h2 {
+		font-size: 24px;
+		margin-bottom: 16px;
+		color: var(--accent-gold);
+	}
+
+	.show-description p {
+		font-size: 18px;
+		line-height: 1.7;
+		color: var(--text-secondary);
+	}
+
+	.show-actions {
+		display: flex;
+		gap: 16px;
+		margin-bottom: 40px;
+		flex-wrap: wrap;
+	}
+
+	.btn-primary {
+		background: linear-gradient(135deg, var(--accent-purple), var(--accent-orange));
+		color: var(--accent-gold);
+		font-size: 16px;
+		padding: 16px 24px;
+		font-weight: 700;
+		text-transform: uppercase;
+		letter-spacing: 0.5px;
+	}
+
+	.btn-secondary {
+		background: transparent;
+		border: 1px solid var(--border-color);
+		color: var(--text-secondary);
+		padding: 16px 24px;
+		font-weight: 600;
+	}
+
+	.btn-secondary:hover {
+		border-color: var(--accent-gold);
+		color: var(--accent-gold);
+	}
+
+	.watch-instructions {
+		background: var(--bg-card);
+		border: 1px solid var(--border-color);
+		border-radius: 12px;
+		padding: 24px;
+		margin-bottom: 40px;
+	}
+
+	.watch-instructions h3 {
+		font-size: 20px;
+		margin-bottom: 16px;
+		color: var(--accent-gold);
+	}
+
+	.watch-instructions ol {
+		padding-left: 20px;
+		color: var(--text-secondary);
+	}
+
+	.watch-instructions li {
+		margin-bottom: 8px;
+		line-height: 1.6;
+	}
+
+	.watch-instructions a {
+		color: var(--accent-gold);
+		font-weight: 600;
+	}
+
+	.back-button {
+		display: inline-flex;
+		align-items: center;
+		gap: 8px;
+		color: var(--text-muted);
+		font-weight: 500;
+		transition: all 0.25s ease-in-out;
+	}
+
+	.back-button:hover {
+		color: var(--accent-gold);
+		transform: translateX(-4px);
+	}
+
+	@media (max-width: 768px) {
+		.show-content {
+			padding: 100px 0 40px;
+		}
+
+		.show-layout {
+			grid-template-columns: 1fr;
+			gap: 32px;
+		}
+
+		.show-poster {
+			position: static;
+			max-width: 200px;
+			margin: 0 auto;
+		}
+
+		.show-actions {
+			flex-direction: column;
+		}
+
+		.show-actions .btn {
+			width: 100%;
+			text-align: center;
+		}
+	}
+</style>

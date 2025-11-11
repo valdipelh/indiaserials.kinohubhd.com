@@ -1,0 +1,306 @@
+---
+import Layout from '../layouts/Layout.astro';
+import Header from '../components/Header.astro';
+import Hero from '../components/Hero.astro';
+import ContentCard from '../components/ContentCard.astro';
+import Filters from '../components/Filters.astro';
+import Pagination from '../components/Pagination.astro';
+import data from '../../indiaserials.json';
+
+// Normalize rating (replace comma with dot)
+function normalizeRating(rating: string): number {
+	return parseFloat(rating.replace(',', '.'));
+}
+
+// Combine and sort content
+const allContent = [
+	...data.serials.map(item => ({
+		...item,
+		title: item.name,
+		originalTitle: item.ename,
+		overview: item.about
+	})),
+	...data.movies.map(item => ({
+		...item,
+		title: item.ru_title,
+		originalTitle: item.origin_title
+	}))
+].sort((a, b) => normalizeRating(b.kp_rating) - normalizeRating(a.kp_rating));
+
+const topSerials = data.serials
+	.sort((a, b) => normalizeRating(b.kp_rating) - normalizeRating(a.kp_rating))
+	.slice(0, 6);
+
+const topMovies = data.movies
+	.sort((a, b) => normalizeRating(b.kp_rating) - normalizeRating(a.kp_rating))
+	.slice(0, 6);
+
+const itemsPerPage = 12;
+const totalPages = Math.ceil(allContent.length / itemsPerPage);
+---
+
+<Layout title="IndiaSerials.ru - Каталог индийских сериалов и фильмов онлайн">
+	<Header />
+	<Hero />
+	
+	<main class="main-content">
+		<!-- Popular Serials Section -->
+		<section id="serials" class="content-section">
+			<div class="container">
+				<div class="section-header">
+					<h2 class="section-title">Популярные сериалы</h2>
+					<p class="section-subtitle">Лучшие индийские сериалы с высокими рейтингами</p>
+				</div>
+				<div class="grid grid-3 content-grid">
+					{topSerials.map((serial) => (
+						<ContentCard
+							title={serial.name}
+							originalTitle={serial.ename}
+							poster={serial.poster}
+							kpRating={serial.kp_rating}
+							imdbRating={serial.imdb_rating}
+							url={serial.url}
+							type={serial.type}
+						/>
+					))}
+				</div>
+			</div>
+		</section>
+
+		<!-- Top Movies Section -->
+		<section id="movies" class="content-section">
+			<div class="container">
+				<div class="section-header">
+					<h2 class="section-title">Лучшие фильмы Болливуда</h2>
+					<p class="section-subtitle">Топ индийских фильмов по версии зрителей</p>
+				</div>
+				<div class="grid grid-3 content-grid">
+					{topMovies.map((movie) => (
+						<ContentCard
+							title={movie.ru_title}
+							originalTitle={movie.origin_title}
+							poster={movie.poster}
+							kpRating={movie.kp_rating}
+							imdbRating={movie.imdb_rating}
+							url={movie.url}
+							type={movie.type}
+						/>
+					))}
+				</div>
+			</div>
+		</section>
+
+		<!-- Full Catalog Section -->
+		<section id="catalog" class="content-section">
+			<div class="container">
+				<div class="section-header">
+					<h2 class="section-title">Полный каталог</h2>
+					<p class="section-subtitle">Все индийские сериалы и фильмы в одном месте</p>
+				</div>
+				
+				<Filters />
+				
+				<div id="catalogContent" class="catalog-content">
+					<div class="grid grid-4 content-grid" id="contentGrid">
+						{allContent.slice(0, itemsPerPage).map((item) => (
+							<ContentCard
+								title={item.title}
+								originalTitle={item.originalTitle}
+								poster={item.poster}
+								kpRating={item.kp_rating}
+								imdbRating={item.imdb_rating}
+								url={item.url}
+								type={item.type}
+							/>
+						))}
+					</div>
+					
+					<Pagination 
+						currentPage={1}
+						totalPages={totalPages}
+					/>
+				</div>
+			</div>
+		</section>
+	</main>
+
+	<script define:vars={{ allContent, itemsPerPage }}>
+		class CatalogManager {
+			constructor(allContent, itemsPerPage) {
+				this.allContent = allContent;
+				this.itemsPerPage = itemsPerPage;
+				this.filteredContent = [...allContent];
+				this.currentPage = 1;
+				
+				this.contentGrid = document.getElementById('contentGrid');
+				this.init();
+			}
+			
+			init() {
+				document.addEventListener('filtersChanged', (event) => {
+					this.handleFiltersChange(event.detail);
+				});
+				
+				document.addEventListener('pageChanged', (event) => {
+					this.currentPage = event.detail.page;
+					this.updatePagination();
+					this.renderContent();
+				});
+			}
+			
+			handleFiltersChange(filters) {
+				this.filteredContent = this.allContent.filter(item => {
+					// Search filter
+					if (filters.search && !item.title.toLowerCase().includes(filters.search) && !item.originalTitle.toLowerCase().includes(filters.search)) {
+						return false;
+					}
+					
+					// Type filter
+					if (filters.type && item.type !== filters.type) {
+						return false;
+					}
+					
+					// Rating filter
+					if (filters.rating && parseFloat(item.kp_rating.replace(',', '.')) < filters.rating) {
+						return false;
+					}
+					
+					return true;
+				});
+				
+				this.currentPage = 1;
+				this.updatePagination();
+				this.renderContent();
+			}
+			
+			updatePagination() {
+				const totalPages = Math.ceil(this.filteredContent.length / this.itemsPerPage);
+				document.querySelector('.current-page').textContent = this.currentPage;
+				document.querySelector('.total-pages').textContent = totalPages;
+				document.querySelector('.pagination-prev').disabled = this.currentPage <= 1;
+				document.querySelector('.pagination-next').disabled = this.currentPage >= totalPages;
+			}
+			
+			renderContent() {
+				const startIndex = (this.currentPage - 1) * this.itemsPerPage;
+				const endIndex = startIndex + this.itemsPerPage;
+				const pageContent = this.filteredContent.slice(startIndex, endIndex);
+				
+				this.contentGrid.innerHTML = '';
+				
+				if (pageContent.length === 0) {
+					this.contentGrid.innerHTML = '<div class="no-results">Ничего не найдено</div>';
+					return;
+				}
+				
+				pageContent.forEach(item => {
+					const cardElement = this.createCardElement(item);
+					this.contentGrid.appendChild(cardElement);
+				});
+			}
+			
+			createCardElement(item) {
+				const article = document.createElement('article');
+				article.className = 'content-card';
+				article.innerHTML = `
+					<a href="${item.url}" class="card-link">
+						<div class="card-poster">
+							<img src="${item.poster}" alt="${item.title}" loading="lazy" />
+							<div class="card-overlay">
+								<div class="card-type">${item.type === 'serial' ? 'Сериал' : 'Фильм'}</div>
+							</div>
+						</div>
+						<div class="card-content">
+							<h3 class="card-title">${item.title}</h3>
+							<p class="card-original">${item.originalTitle}</p>
+							<div class="card-ratings">
+								<div class="rating kp-rating">
+									<span class="rating-label">КП</span>
+									<span class="rating-value">${item.kp_rating}</span>
+								</div>
+								<div class="rating imdb-rating">
+									<span class="rating-label">IMDb</span>
+									<span class="rating-value">${item.imdb_rating}</span>
+								</div>
+							</div>
+						</div>
+					</a>
+				`;
+				return article;
+			}
+		}
+		
+		// Initialize catalog manager
+		document.addEventListener('DOMContentLoaded', () => {
+			new CatalogManager(allContent, itemsPerPage);
+		});
+	</script>
+</Layout>
+
+<style>
+	.main-content {
+		padding: 40px 0;
+	}
+
+	.content-section {
+		padding: 60px 0;
+	}
+
+	.content-section:not(:last-child) {
+		border-bottom: 1px solid var(--border-color);
+	}
+
+	.section-header {
+		text-align: center;
+		margin-bottom: 48px;
+	}
+
+	.section-title {
+		font-size: clamp(28px, 4vw, 40px);
+		font-weight: 800;
+		margin-bottom: 16px;
+		background: linear-gradient(135deg, var(--accent-gold), var(--accent-purple));
+		-webkit-background-clip: text;
+		-webkit-text-fill-color: transparent;
+		background-clip: text;
+	}
+
+	.section-subtitle {
+		font-size: 18px;
+		color: var(--text-secondary);
+		max-width: 600px;
+		margin: 0 auto;
+		line-height: 1.6;
+	}
+
+	.content-grid {
+		margin-bottom: 40px;
+	}
+
+	.catalog-content {
+		position: relative;
+	}
+
+	.no-results {
+		grid-column: 1 / -1;
+		text-align: center;
+		padding: 80px 20px;
+		color: var(--text-muted);
+		font-size: 18px;
+		font-weight: 500;
+	}
+
+	@media (max-width: 768px) {
+		.content-section {
+			padding: 40px 0;
+		}
+
+		.section-header {
+			margin-bottom: 32px;
+		}
+
+		.content-grid {
+			margin-bottom: 24px;
+		}
+	}
+</style>
