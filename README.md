@@ -1,4 +1,4 @@
-# IndiaSerials.ru
+# [indiaserials](https://indiaserials.kinohubhd.com)
 
 Каталог индийских сериалов и фильмов с рейтингами КиноПоиска и IMDb. Статический сайт на Astro с современным дизайном в индийском стиле.
 
