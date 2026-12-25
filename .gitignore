@@ -27,3 +27,6 @@ pnpm-debug.log*
 
 # jetbrains setting folder
 .idea/
+
+# Данные каталога — не коммитить, подкладываются при сборке/деплое
+/indian.json
